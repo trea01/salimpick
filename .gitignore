@@ -3,3 +3,4 @@ node_modules/
 output/
 # 게시 문구 페이지(숨은 주소)는 Actions 에서만 만들어짐
 site/*/
+dist/

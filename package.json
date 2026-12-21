@@ -6,7 +6,8 @@
   "description": "쿠팡파트너스 인기·특가 상품을 골라 SNS 게시 문구를 만드는 도구",
   "scripts": {
     "pick": "node pick.js",
-    "deeplink": "node deeplink.js"
+    "deeplink": "node deeplink.js",
+    "build": "node build.js"
   },
   "engines": {
     "node": ">=22"
