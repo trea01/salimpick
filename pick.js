@@ -162,6 +162,9 @@ async function main() {
   fs.writeFileSync(path.join(outDir, 'review.html'), reviewHtml(picked, { date }));
   fs.mkdirSync(path.join(ROOT, 'site'), { recursive: true });
   fs.writeFileSync(path.join(ROOT, 'site', 'index.html'), linkPageHtml(picked, { date, brand: config.brand }));
+  // 자동 게시(post.js)가 읽는 오늘의 상품 목록
+  fs.mkdirSync(path.join(ROOT, 'data'), { recursive: true });
+  fs.writeFileSync(path.join(ROOT, 'data', 'today.json'), JSON.stringify({ date, items: picked }, null, 2) + '\n');
   // GitHub Pages 에 게시 문구 페이지를 숨은 주소(/<REVIEW_SLUG>/)로 함께 올림
   const slug = process.env.REVIEW_SLUG;
   if (slug) {

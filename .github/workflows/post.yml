@@ -1,0 +1,52 @@
+name: threads-post
+
+on:
+  schedule:
+    - cron: '0 3 * * *' # 매일 낮 12시 (한국 시간) 1개 게시
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'post(실제 게시) / dry-run(미리보기) / check(토큰 확인)'
+        default: dry-run
+        type: choice
+        options: [dry-run, check, post]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: salimpick-data
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Threads 게시
+        run: |
+          MODE="${{ github.event.inputs.mode || 'post' }}"
+          case "$MODE" in
+            dry-run) node post.js --dry-run ;;
+            check)   node post.js --check ;;
+            *)       node post.js ;;
+          esac
+        env:
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          THREADS_TOKEN_KEY: ${{ secrets.THREADS_TOKEN_KEY }}
+
+      - name: 게시 기록 저장
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if ! git diff --cached --quiet; then
+            git commit -m "threads post $(TZ=Asia/Seoul date +%F)"
+            git pull --rebase -q && git push
+          fi
