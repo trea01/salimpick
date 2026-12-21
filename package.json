@@ -7,9 +7,15 @@
   "scripts": {
     "pick": "node pick.js",
     "deeplink": "node deeplink.js",
-    "build": "node build.js"
+    "build": "node build.js",
+    "setup": "node setup.js",
+    "post": "node post.js",
+    "post:preview": "node post.js --dry-run"
   },
   "engines": {
     "node": ">=22"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2"
   }
 }

@@ -6,6 +6,7 @@ import { CoupangClient, CATEGORIES } from './src/coupang.js';
 import { threadsCaption, threadsCaptionNoLink, instagramCaption } from './src/caption.js';
 import { reviewHtml } from './src/review.js';
 import { linkPageHtml } from './src/linkpage.js';
+import { renderCard } from './src/card.js';
 
 const ROOT = import.meta.dirname;
 const HISTORY_FILE = path.join(ROOT, 'data', 'history.json');
@@ -158,8 +159,23 @@ async function main() {
   const date = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
   const outDir = path.join(ROOT, 'output', date);
   fs.mkdirSync(outDir, { recursive: true });
+
+  // 인스타 피드용 카드 이미지 (output/<날짜>/cards, site/cards)
+  console.log('· 인스타 카드 이미지 만드는 중');
+  const cardDirs = [path.join(outDir, 'cards'), path.join(ROOT, 'site', 'cards')];
+  for (const d of cardDirs) fs.mkdirSync(d, { recursive: true });
+  for (const i of picked) {
+    try {
+      const png = await renderCard(i, { brandName: config.brand?.name });
+      i.card = `${i.no}.png`;
+      for (const d of cardDirs) fs.writeFileSync(path.join(d, i.card), png);
+    } catch (e) {
+      console.warn(`  ${i.no}번 카드 실패: ${e.message}`);
+    }
+  }
+
   fs.writeFileSync(path.join(outDir, 'items.json'), JSON.stringify(picked, null, 2));
-  fs.writeFileSync(path.join(outDir, 'review.html'), reviewHtml(picked, { date }));
+  fs.writeFileSync(path.join(outDir, 'review.html'), reviewHtml(picked, { date, cardBase: 'cards/' }));
   fs.mkdirSync(path.join(ROOT, 'site'), { recursive: true });
   fs.writeFileSync(path.join(ROOT, 'site', 'index.html'), linkPageHtml(picked, { date, brand: config.brand }));
   // 자동 게시(post.js)가 읽는 오늘의 상품 목록
@@ -169,7 +185,7 @@ async function main() {
   const slug = process.env.REVIEW_SLUG;
   if (slug) {
     fs.mkdirSync(path.join(ROOT, 'site', slug), { recursive: true });
-    fs.writeFileSync(path.join(ROOT, 'site', slug, 'index.html'), reviewHtml(picked, { date }));
+    fs.writeFileSync(path.join(ROOT, 'site', slug, 'index.html'), reviewHtml(picked, { date, cardBase: '../cards/' }));
   }
 
   const now = new Date().toISOString();

@@ -1,11 +1,48 @@
 # 살림픽
 
 쿠팡파트너스 Open API로 생활용품·가전 인기 상품과 골드박스 특가를 골라
-SNS 게시 문구와 인스타 프로필용 링크 모음 페이지를 만듭니다.
+SNS 게시 문구, 인스타 카드 이미지, 프로필 링크용 상품 페이지를 만들고 Threads에 자동 게시합니다.
 
-- `node pick.js`: 상품 고르기 → `output/<날짜>/review.html`(게시 문구), `site/index.html`(링크 페이지)
-- `node deeplink.js <쿠팡 상품 URL>`: 상품 주소를 파트너스 단축 링크로 변환
-- 설정: `config.json` / 키: `.env` (`.env.example` 참고)
-- GitHub Actions(`.github/workflows/daily.yml`)가 매일 오전 8시(KST)에 실행해 GitHub Pages에 게시합니다.
+## 자동으로 돌아가는 것 (GitHub Actions, PC 꺼져 있어도 됨)
+
+| 시간 (한국) | 작업 | 파일 |
+|---|---|---|
+| 매일 08:00 | 상품 10개 선정 → 링크 페이지·게시 문구 페이지·카드 이미지 갱신 | `.github/workflows/daily.yml` |
+| 매일 12:00 | Threads에 1개 게시 (링크는 댓글), 토큰 주 1회 자동 갱신 | `.github/workflows/post.yml` |
+
+- 링크 페이지: https://pick.barocode.net (Cloudways가 `main` 브랜치를 자동 배포)
+- 수동 실행: GitHub → Actions → `daily-pick` 또는 `threads-post` → Run workflow
+
+## 다른 PC에서 사용하기
+
+자동 게시와 페이지 갱신은 GitHub에서 돌아가므로 **PC 설정 없이도 계속 동작**합니다.
+다른 PC에서 직접 상품을 골라보거나 코드를 고치고 싶을 때만 아래를 따라 하세요.
+
+1. **Node.js 22 이상** 설치: https://nodejs.org (LTS 버전)
+2. **Git** 설치: https://git-scm.com
+3. 터미널(PowerShell)에서:
+   ```
+   git clone https://github.com/trea01/salimpick.git
+   cd salimpick
+   npm install
+   npm run setup
+   ```
+4. `npm run setup` 이 만든 `.env` 파일을 메모장으로 열어 쿠팡파트너스 **Access Key / Secret Key** 를 넣습니다.
+   (키는 쿠팡파트너스 → 추가기능 → Open API 에서 확인. `.env` 는 GitHub에 올라가지 않습니다.)
+5. 실행:
+   ```
+   npm run pick            # 상품 고르기 → output/<날짜>/review.html, cards/*.png
+   npm run deeplink -- <쿠팡 상품 URL>   # 내 파트너스 링크로 변환
+   ```
+
+> 로컬에서 `npm run pick` 을 하면 `data/` 기록이 바뀝니다. 실험만 할 거라면 커밋하지 말고
+> `git checkout -- data/ site/index.html` 로 되돌리세요. 매일 기록은 GitHub Actions가 관리합니다.
+
+Threads 토큰은 GitHub Secrets에만 있으므로 `npm run post` 는 로컬에서 동작하지 않습니다(GitHub Actions 전용).
+
+## 설정
+
+- `config.json`: 카테고리, 개수, 가격 범위, 브랜드 이름, Threads 게시 옵션
+- GitHub Secrets: `COUPANG_ACCESS_KEY`, `COUPANG_SECRET_KEY`, `REVIEW_SLUG`, `THREADS_ACCESS_TOKEN`, `THREADS_TOKEN_KEY`
 
 이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.
