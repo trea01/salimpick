@@ -1,0 +1,165 @@
+// 사용법: node pick.js
+// 쿠팡 골드박스 + 카테고리 베스트에서 게시 후보를 골라 output/<날짜>/ 에 저장합니다.
+import fs from 'node:fs';
+import path from 'node:path';
+import { CoupangClient, CATEGORIES } from './src/coupang.js';
+import { threadsCaption, threadsCaptionNoLink, instagramCaption } from './src/caption.js';
+import { reviewHtml } from './src/review.js';
+import { linkPageHtml } from './src/linkpage.js';
+
+const ROOT = import.meta.dirname;
+const HISTORY_FILE = path.join(ROOT, 'data', 'history.json');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function loadEnv() {
+  try { process.loadEnvFile(path.join(ROOT, '.env')); } catch { /* 환경변수로 직접 줄 수도 있음 */ }
+}
+
+function normalize(p, source, fallbackCategory) {
+  return {
+    id: String(p.productId),
+    name: p.productName,
+    price: Number(p.productPrice),
+    image: p.productImage,
+    url: p.productUrl, // 파트너스 추적이 포함된 링크
+    // 베스트는 요청한 분야명으로 표시 (쿠팡이 '출산/유아' 같은 세부 분류를 줄 때가 있음)
+    category: fallbackCategory || p.categoryName || '',
+    rank: p.rank ?? null,
+    rocket: Boolean(p.isRocket),
+    freeShipping: Boolean(p.isFreeShipping),
+    source,
+  };
+}
+
+function score(item) {
+  let s = 0;
+  if (item.source === 'goldbox') s += 40;          // 할인 상품 우선
+  if (item.rank) s += Math.max(0, 30 - item.rank); // 순위가 높을수록
+  if (item.rocket) s += 5;
+  if (item.freeShipping) s += 3;
+  return s;
+}
+
+// API가 준 긴 추적 링크 → 상품 원래 주소 → 딥링크 API로 짧은 파트너스 링크 (link.coupang.com/a/...)
+function productPageUrl(item) {
+  let q;
+  try { q = new URL(item.url).searchParams; } catch { return null; }
+  const params = new URLSearchParams();
+  if (q.get('itemId')) params.set('itemId', q.get('itemId'));
+  if (q.get('vendorItemId')) params.set('vendorItemId', q.get('vendorItemId'));
+  const qs = params.toString();
+  return `https://www.coupang.com/vp/products/${item.id}${qs ? `?${qs}` : ''}`;
+}
+
+async function shortenLinks(client, items) {
+  const targets = items.map((i) => ({ item: i, page: productPageUrl(i) })).filter((t) => t.page);
+  let ok = 0;
+  for (let n = 0; n < targets.length; n += 10) {
+    const batch = targets.slice(n, n + 10);
+    try {
+      const data = await client.deeplink(batch.map((t) => t.page));
+      const byUrl = new Map((data ?? []).map((d) => [d.originalUrl, d.shortenUrl]));
+      for (const t of batch) {
+        const short = byUrl.get(t.page);
+        if (short) { t.item.longUrl = t.item.url; t.item.url = short; ok++; }
+      }
+    } catch (e) {
+      console.warn(`  짧은 링크 변환 실패, 긴 링크를 그대로 씁니다: ${e.message}`);
+    }
+    await sleep(1000);
+  }
+  if (ok < items.length) console.warn(`  ${items.length - ok}개는 긴 링크를 그대로 씁니다.`);
+}
+
+function readHistory() {
+  try { return JSON.parse(fs.readFileSync(HISTORY_FILE, 'utf8')); } catch { return {}; }
+}
+
+async function main() {
+  loadEnv();
+  const config = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
+  const client = new CoupangClient({
+    accessKey: process.env.COUPANG_ACCESS_KEY,
+    secretKey: process.env.COUPANG_SECRET_KEY,
+    subId: process.env.COUPANG_SUB_ID,
+  });
+
+  const unknown = config.categories.filter((c) => !CATEGORIES[c]);
+  if (unknown.length) throw new Error(`config.json 의 알 수 없는 카테고리: ${unknown.join(', ')}\n사용 가능: ${Object.keys(CATEGORIES).join(', ')}`);
+
+  const all = [];
+  if (config.includeGoldbox) {
+    console.log('· 골드박스 특가 불러오는 중');
+    const data = await client.goldbox({ imageSize: config.imageSize });
+    const items = (data ?? []).map((p) => normalize(p, 'goldbox'));
+    // 고른 분야만 남김 (분야 정보가 없는 특가 상품은 유지)
+    all.push(...items.filter((i) => !i.category || config.categories.some((c) => i.category.includes(c.split('/')[0]))));
+    await sleep(1000);
+  }
+  for (const name of config.categories) {
+    console.log(`· ${name} 베스트 불러오는 중`);
+    const data = await client.bestCategory(CATEGORIES[name], { limit: config.perCategory, imageSize: config.imageSize });
+    all.push(...(data ?? []).map((p) => normalize(p, 'best', name)));
+    await sleep(1000);
+  }
+
+  const history = readHistory();
+  const cutoff = Date.now() - config.skipRecentDays * 86400000;
+  const seen = new Set();
+  const brands = new Set(); // 상품명 첫 단어(대개 브랜드)가 같은 상품은 하나만
+  const perCat = {};
+  const picked = all
+    .filter((i) => i.price >= config.minPrice && i.price <= config.maxPrice)
+    .filter((i) => !(history[i.id] && Date.parse(history[i.id]) > cutoff))
+    .sort((a, b) => score(b) - score(a))
+    .filter((i) => {
+      if (seen.has(i.id)) return false;
+      seen.add(i.id);
+      const brand = i.name.split(/\s+/)[0].toLowerCase();
+      if (brands.has(brand)) return false;
+      const key = i.category || i.source;
+      perCat[key] = (perCat[key] ?? 0) + 1;
+      if (perCat[key] > config.maxPerCategory) return false;
+      brands.add(brand);
+      return true;
+    })
+    .slice(0, config.maxItems);
+
+  if (!picked.length) {
+    console.log(`\n조건에 맞는 상품이 없습니다 (전체 ${all.length}개 수집). config.json 의 가격 범위나 skipRecentDays 를 조정해 보세요.`);
+    return;
+  }
+
+  console.log('· 짧은 링크로 바꾸는 중');
+  await shortenLinks(client, picked);
+  for (const [n, i] of picked.entries()) {
+    i.no = n + 1; // 링크 페이지 번호 (인스타 문구에서 "N번"으로 안내)
+    i.captions = { threads: threadsCaption(i), threadsNoLink: threadsCaptionNoLink(i), instagram: instagramCaption(i) };
+  }
+
+  const date = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
+  const outDir = path.join(ROOT, 'output', date);
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(path.join(outDir, 'items.json'), JSON.stringify(picked, null, 2));
+  fs.writeFileSync(path.join(outDir, 'review.html'), reviewHtml(picked, { date }));
+  fs.mkdirSync(path.join(ROOT, 'site'), { recursive: true });
+  fs.writeFileSync(path.join(ROOT, 'site', 'index.html'), linkPageHtml(picked, { date, brand: config.brand }));
+  // GitHub Pages 에 게시 문구 페이지를 숨은 주소(/<REVIEW_SLUG>/)로 함께 올림
+  const slug = process.env.REVIEW_SLUG;
+  if (slug) {
+    fs.mkdirSync(path.join(ROOT, 'site', slug), { recursive: true });
+    fs.writeFileSync(path.join(ROOT, 'site', slug, 'index.html'), reviewHtml(picked, { date }));
+  }
+
+  const now = new Date().toISOString();
+  for (const i of picked) history[i.id] = now;
+  fs.mkdirSync(path.dirname(HISTORY_FILE), { recursive: true });
+  fs.writeFileSync(HISTORY_FILE, JSON.stringify(history, null, 2));
+
+  console.log(`\n전체 ${all.length}개 중 ${picked.length}개를 골랐습니다.`);
+  picked.forEach((i, n) => console.log(`${String(n + 1).padStart(2)}. [${i.source === 'goldbox' ? '특가' : `${i.category} ${i.rank}위`}] ${i.name.slice(0, 40)} · ${i.price.toLocaleString('ko-KR')}원`));
+  console.log(`\n검토 페이지: ${path.join(outDir, 'review.html')}`);
+  console.log(`링크 페이지: ${path.join(ROOT, 'site', 'index.html')}`);
+}
+
+main().catch((e) => { console.error(`\n오류: ${e.message}`); process.exit(1); });

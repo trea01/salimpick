@@ -1,0 +1,19 @@
+{
+  "categories": [
+    "생활용품",
+    "가전디지털"
+  ],
+  "perCategory": 20,
+  "includeGoldbox": true,
+  "maxItems": 10,
+  "maxPerCategory": 5,
+  "minPrice": 5000,
+  "maxPrice": 300000,
+  "skipRecentDays": 14,
+  "imageSize": "512x512",
+  "brand": {
+    "name": "살림픽",
+    "tagline": "잘 팔리는 생활용품·가전만 골라요",
+    "instagram": ""
+  }
+}

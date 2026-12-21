@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>프로필 사진 시안</title>
+<style>
+  body { margin:0; font:15px/1.5 system-ui, "Malgun Gothic", sans-serif; background:#f6f6f4; color:#1d1d1b; }
+  main { max-width:960px; margin:0 auto; padding:32px 20px 64px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  p.sub { margin:0 0 24px; color:#6b6b66; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:20px; }
+  .opt { background:#fff; border:1px solid #e3e3de; border-radius:12px; padding:16px; text-align:center; }
+  canvas { width:220px; height:220px; border-radius:50%; display:block; margin:0 auto; box-shadow:0 0 0 1px #e3e3de; }
+  .small { display:flex; justify-content:center; gap:10px; align-items:center; margin:12px 0; color:#6b6b66; font-size:12px; }
+  .small img { width:40px; height:40px; border-radius:50%; }
+  h2 { font-size:15px; margin:8px 0 2px; }
+  button { font:inherit; padding:6px 14px; border-radius:8px; border:1px solid #1d1d1b; background:#1d1d1b; color:#fff; cursor:pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>살림픽 프로필 사진 시안</h1>
+  <p class="sub">인스타는 사진을 원으로 잘라 보여줘요. 작은 크기(피드에서 보이는 크기)에서도 잘 읽히는지 확인하고 마음에 드는 걸 내려받으세요. 1080×1080 PNG로 저장됩니다.</p>
+  <div class="grid" id="grid"></div>
+</main>
+<script>
+const S = 1080;
+const FONT = '"Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+
+function house(ctx, cx, cy, size, color, check) {
+  const w = size, h = size * 0.9;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, -h / 2);
+  ctx.lineTo(w / 2, -h * 0.05);
+  ctx.lineTo(w * 0.38, -h * 0.05);
+  ctx.lineTo(w * 0.38, h / 2);
+  ctx.lineTo(-w * 0.38, h / 2);
+  ctx.lineTo(-w * 0.38, -h * 0.05);
+  ctx.lineTo(-w / 2, -h * 0.05);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = check; ctx.lineWidth = size * 0.09;
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.17, h * 0.18);
+  ctx.lineTo(-w * 0.03, h * 0.31);
+  ctx.lineTo(w * 0.2, h * 0.03);
+  ctx.stroke();
+  ctx.restore();
+}
+
+const designs = [
+  {
+    name: 'A · 오렌지 글자형',
+    desc: '가장 눈에 잘 띄어요. 피드에서 이름이 바로 읽힘',
+    draw(ctx) {
+      ctx.fillStyle = '#F26B1D'; ctx.fillRect(0, 0, S, S);
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `800 260px ${FONT}`;
+      ctx.fillText('살림픽', S / 2, S / 2 - 30);
+      ctx.font = `600 70px ${FONT}`;
+      ctx.globalAlpha = 0.85;
+      ctx.fillText('생활용품 · 가전', S / 2, S / 2 + 200);
+    },
+  },
+  {
+    name: 'B · 집 아이콘형',
+    desc: '부드럽고 깔끔해요. 살림 계정 느낌',
+    draw(ctx) {
+      ctx.fillStyle = '#FFF4E8'; ctx.fillRect(0, 0, S, S);
+      house(ctx, S / 2, S / 2 - 70, 440, '#F26B1D', '#FFF4E8');
+      ctx.fillStyle = '#3A2A1E'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `800 150px ${FONT}`;
+      ctx.fillText('살림픽', S / 2, S / 2 + 290);
+    },
+  },
+  {
+    name: 'C · 네이비 특가형',
+    desc: '가전 느낌, 특가 계정 인상',
+    draw(ctx) {
+      ctx.fillStyle = '#1E2A44'; ctx.fillRect(0, 0, S, S);
+      house(ctx, S / 2, S / 2 - 110, 400, '#FFB547', '#1E2A44');
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `800 170px ${FONT}`;
+      ctx.fillText('살림픽', S / 2, S / 2 + 250);
+    },
+  },
+];
+
+const grid = document.getElementById('grid');
+designs.forEach((d, i) => {
+  const box = document.createElement('div');
+  box.className = 'opt';
+  const c = document.createElement('canvas');
+  c.width = S; c.height = S;
+  d.draw(c.getContext('2d'));
+  const url = c.toDataURL('image/png');
+  box.innerHTML = `<h2>${d.name}</h2><p class="sub" style="margin:0 0 12px">${d.desc}</p>`;
+  box.appendChild(c);
+  box.insertAdjacentHTML('beforeend', `<div class="small"><img src="${url}" alt=""> 실제 피드 크기</div>`);
+  const btn = document.createElement('button');
+  btn.textContent = 'PNG 내려받기';
+  btn.onclick = () => { const a = document.createElement('a'); a.href = url; a.download = `salimpick-profile-${'abc'[i]}.png`; a.click(); };
+  box.appendChild(btn);
+  grid.appendChild(box);
+});
+</script>
+</body>
+</html>
