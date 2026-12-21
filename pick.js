@@ -125,10 +125,11 @@ async function main() {
   const brands = new Set(); // 상품명 첫 단어(대개 브랜드)가 같은 상품은 하나만
   const chosen = []; // 이름이 비슷한 상품(같은 종류)은 하나만
   const perCat = {};
+  const isTop = (i) => i.source === 'best' && i.rank === 1; // 분야별 1위는 최근에 골랐어도 항상 맨 앞에
   const picked = all
     .filter((i) => i.price >= config.minPrice && i.price <= config.maxPrice)
-    .filter((i) => !(history[i.id] && Date.parse(history[i.id]) > cutoff))
-    .sort((a, b) => score(b) - score(a))
+    .filter((i) => isTop(i) || !(history[i.id] && Date.parse(history[i.id]) > cutoff))
+    .sort((a, b) => isTop(b) - isTop(a) || score(b) - score(a))
     .filter((i) => {
       if (seen.has(i.id)) return false;
       seen.add(i.id);

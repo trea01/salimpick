@@ -8,7 +8,7 @@
   "maxItems": 10,
   "maxPerCategory": 5,
   "minPrice": 5000,
-  "maxPrice": 300000,
+  "maxPrice": 400000,
   "skipRecentDays": 14,
   "imageSize": "512x512",
   "brand": {
