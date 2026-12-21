@@ -71,6 +71,21 @@ async function shortenLinks(client, items) {
   if (ok < items.length) console.warn(`  ${items.length - ok}개는 긴 링크를 그대로 씁니다.`);
 }
 
+// 상품명 한글 2글자 묶음의 겹침 정도 (0~1). 0.2 이상이면 같은 종류로 봄 (예: 쓰레기봉투끼리)
+const SIMILAR = 0.2;
+function bigrams(s) {
+  const t = s.replace(/[^\p{Script=Hangul}]/gu, '');
+  const g = new Set();
+  for (let i = 0; i < t.length - 1; i++) g.add(t.slice(i, i + 2));
+  return g;
+}
+function similarity(a, b) {
+  const A = bigrams(a), B = bigrams(b);
+  let n = 0;
+  for (const x of A) if (B.has(x)) n++;
+  return (2 * n) / (A.size + B.size || 1);
+}
+
 function readHistory() {
   try { return JSON.parse(fs.readFileSync(HISTORY_FILE, 'utf8')); } catch { return {}; }
 }
@@ -107,6 +122,7 @@ async function main() {
   const cutoff = Date.now() - config.skipRecentDays * 86400000;
   const seen = new Set();
   const brands = new Set(); // 상품명 첫 단어(대개 브랜드)가 같은 상품은 하나만
+  const chosen = []; // 이름이 비슷한 상품(같은 종류)은 하나만
   const perCat = {};
   const picked = all
     .filter((i) => i.price >= config.minPrice && i.price <= config.maxPrice)
@@ -117,10 +133,12 @@ async function main() {
       seen.add(i.id);
       const brand = i.name.split(/\s+/)[0].toLowerCase();
       if (brands.has(brand)) return false;
+      if (chosen.some((c) => similarity(c.name, i.name) >= SIMILAR)) return false;
       const key = i.category || i.source;
       perCat[key] = (perCat[key] ?? 0) + 1;
       if (perCat[key] > config.maxPerCategory) return false;
       brands.add(brand);
+      chosen.push(i);
       return true;
     })
     .slice(0, config.maxItems);
