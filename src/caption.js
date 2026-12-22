@@ -92,3 +92,20 @@ export function instagramCaption(item) {
     hashtags(item),
   ].filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n');
 }
+
+/** 인스타 넘겨보기 게시물 문구 (여러 상품을 한 번에) */
+export function instagramCarouselCaption(items) {
+  const event = items.every((i) => i.source === 'event');
+  const tags = ['쿠팡추천', '쿠팡템', ...(event ? ['크리스마스선물', '어린이선물', '장난감추천'] : ['살림템', '생활용품', '인기템'])];
+  return [
+    DISCLOSURE,
+    '',
+    event ? '아이 크리스마스 선물, 이 중에 골라보세요 🎄' : '오늘의 추천 상품 모아봤어요 🧺',
+    ...items.map((i) => `${i.no}번 ${shorten(i.name, 40)} ${won(i.price)}`),
+    '(게시 시점 기준, 변동될 수 있어요)',
+    '',
+    '🔗 구매 링크: 프로필 링크 → 카드 속 번호',
+    '',
+    tags.map((t) => `#${t}`).join(' '),
+  ].join('\n');
+}

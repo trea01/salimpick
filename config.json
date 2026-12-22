@@ -30,6 +30,11 @@
     "tagline": "잘 팔리는 생활용품·가전만 골라요",
     "instagram": "salimpick1000"
   },
+  "instagram": {
+    "accountId": "17841457639481191",
+    "itemsPerPost": 5,
+    "cardBaseUrl": "https://trea01.github.io/salimpick/cards"
+  },
   "threads": {
     "enabled": true,
     "linkInReply": true,

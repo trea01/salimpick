@@ -10,12 +10,14 @@
     "build": "node build.js",
     "setup": "node setup.js",
     "post": "node post.js",
+    "insta": "node insta.js",
     "post:preview": "node post.js --dry-run"
   },
   "engines": {
     "node": ">=22"
   },
   "dependencies": {
-    "@resvg/resvg-js": "^2.6.2"
+    "@resvg/resvg-js": "^2.6.2",
+    "jpeg-js": "^0.4.4"
   }
 }

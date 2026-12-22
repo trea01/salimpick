@@ -197,9 +197,13 @@ async function main() {
   for (const d of cardDirs) fs.mkdirSync(d, { recursive: true });
   for (const i of picked) {
     try {
-      const png = await renderCard(i, { brandName: config.brand?.name });
+      const { png, jpg } = await renderCard(i, { brandName: config.brand?.name });
       i.card = `${i.no}.png`;
-      for (const d of cardDirs) fs.writeFileSync(path.join(d, i.card), png);
+      i.jpg = `${i.no}.jpg`;
+      for (const d of cardDirs) {
+        fs.writeFileSync(path.join(d, i.card), png);
+        fs.writeFileSync(path.join(d, i.jpg), jpg);
+      }
     } catch (e) {
       console.warn(`  ${i.no}번 카드 실패: ${e.message}`);
     }

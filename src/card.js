@@ -1,6 +1,7 @@
 // 인스타 피드용 상품 카드 이미지 (1080×1350 PNG)
 import fs from 'node:fs';
 import { Resvg } from '@resvg/resvg-js';
+import jpeg from 'jpeg-js';
 import { won } from './caption.js';
 
 const W = 1080, H = 1350;
@@ -99,7 +100,7 @@ function fontOptions() {
   return { loadSystemFonts: true };
 }
 
-/** 상품 카드를 PNG(Buffer)로 만듦 */
+/** 상품 카드를 PNG 와 JPEG(인스타 API 는 JPEG 만 받음)로 만듦 */
 export async function renderCard(item, { brandName } = {}) {
   let image;
   try { image = await imageDataUri(item.image); } catch (e) { console.warn(`  ${item.no}번 이미지 없이 만듭니다: ${e.message}`); }
@@ -108,5 +109,6 @@ export async function renderCard(item, { brandName } = {}) {
     fitTo: { mode: 'width', value: W },
     font: fontOptions(),
   });
-  return resvg.render().asPng();
+  const img = resvg.render();
+  return { png: img.asPng(), jpg: jpeg.encode({ data: img.pixels, width: img.width, height: img.height }, 90).data };
 }
