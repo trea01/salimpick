@@ -1,9 +1,11 @@
 // 사용법: node post.js            오늘 고른 상품 중 아직 안 올린 것 1개를 Threads 에 게시
 //         node post.js --dry-run  올릴 내용만 출력 (게시하지 않음)
+//         node post.js --slot     이번 시간대(12시·18시·21시)에 이미 올렸으면 건너뜀 (예약 실행용)
 //         node post.js --check    토큰이 동작하는지만 확인
 import fs from 'node:fs';
 import path from 'node:path';
 import * as threads from './src/threads.js';
+import { postedInSlot } from './src/slot.js';
 
 const ROOT = import.meta.dirname;
 const TODAY_FILE = path.join(ROOT, 'data', 'today.json');
@@ -43,6 +45,7 @@ async function main() {
   const today = readJson(TODAY_FILE, null);
   if (!today?.items?.length) throw new Error('data/today.json 이 없습니다. 먼저 pick.js 를 실행하세요.');
   const posted = readJson(POSTED_FILE, { threads: {} });
+  if (args.has('--slot') && postedInSlot(posted)) { console.log('이번 시간대에 이미 게시해서 건너뜁니다.'); return; }
   const item = today.items.find((i) => !posted.threads[i.id]);
   if (!item) { console.log('오늘 고른 상품은 모두 게시했습니다.'); return; }
 

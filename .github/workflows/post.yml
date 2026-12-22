@@ -8,10 +8,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'post(실제 게시) / dry-run(미리보기) / check(토큰 확인)'
+        description: 'post(실제 게시) / scheduled(시간대마다 1개만 게시) / dry-run(미리보기) / check(토큰 확인)'
         default: dry-run
         type: choice
-        options: [dry-run, check, post]
+        options: [dry-run, check, post, scheduled]
 
 permissions:
   contents: write
@@ -25,6 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: main # 대기했다가 실행돼도 최신 게시 기록을 읽도록
 
       - uses: actions/setup-node@v5
         with:
@@ -32,11 +34,12 @@ jobs:
 
       - name: Threads 게시
         run: |
-          MODE="${{ github.event.inputs.mode || 'post' }}"
+          MODE="${{ github.event.inputs.mode || 'scheduled' }}"
           case "$MODE" in
             dry-run) node post.js --dry-run ;;
             check)   node post.js --check ;;
-            *)       node post.js ;;
+            post)    node post.js ;;
+            *)       node post.js --slot ;;
           esac
         env:
           THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}

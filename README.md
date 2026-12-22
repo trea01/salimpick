@@ -10,6 +10,8 @@ SNS 게시 문구, 인스타 카드 이미지, 프로필 링크용 상품 페이
 | 매일 08:00 | 상품 10개 선정 → 링크 페이지·게시 문구 페이지·카드 이미지 갱신 | `.github/workflows/daily.yml` |
 | 매일 12:00, 18:00, 21:00 | Threads에 1개씩 하루 3개 게시 (링크는 댓글), 토큰 주 1회 자동 갱신 | `.github/workflows/post.yml` |
 
+- GitHub 예약이 돌지 않을 때를 대비해 운영 PC의 Windows 작업 스케줄러(`Salimpick-*`)가 같은 시간에 `trigger.js`로 실행을 시작합니다.
+  시간대마다 1개만 게시하므로 둘 다 돌아도 중복되지 않습니다. 기록: `output/trigger.log`
 - 링크 페이지: https://pick.barocode.net (Cloudways가 `main` 브랜치를 자동 배포)
 - 수동 실행: GitHub → Actions → `daily-pick` 또는 `threads-post` → Run workflow
 
