@@ -34,7 +34,7 @@ async function main() {
     return;
   }
   const done = new Set(Object.values(posted.instagram).flatMap((p) => p.items));
-  const items = today.items.filter((i) => i.jpg && !done.has(i.id)).slice(0, opt.itemsPerPost);
+  const items = today.items.filter((i) => i.jpg && !done.has(i.id)).slice(0, Number(process.env.COUNT) || opt.itemsPerPost);
   if (items.length < 2) { console.log('카드(JPEG)가 있는 새 상품이 2개보다 적어 게시하지 않습니다.'); return; }
 
   const v = Date.now(); // 어제 같은 번호로 올라간 이미지가 캐시에서 나오지 않도록

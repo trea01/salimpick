@@ -104,7 +104,11 @@ async function eventItems(client, config, date) {
   const found = new Map();
   for (const call of calls) {
     try {
-      for (const p of (await call()) ?? []) if (!found.has(String(p.productId))) found.set(String(p.productId), p);
+      for (const p of (await call()) ?? []) {
+        // 같은 상품을 여러 판매자가 팔면 로켓배송을 우선
+        const old = found.get(String(p.productId));
+        if (!old || (!old.isRocket && p.isRocket)) found.set(String(p.productId), p);
+      }
     } catch (e) {
       console.warn(`  기획 상품 일부를 불러오지 못했습니다: ${e.message}`);
     }
