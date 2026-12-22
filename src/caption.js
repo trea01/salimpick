@@ -10,6 +10,12 @@ const HOOKS = {
     '이건 특가일 때 사두는 게 이득',
     '골드박스 떴길래 바로 저장',
   ],
+  event: [
+    '크리스마스 선물 아직 못 고르셨다면',
+    '산타 할아버지 선물 후보로 골라봤어요 🎅',
+    '아이 크리스마스 선물로 어때요? 🎄',
+    '크리스마스에 아이랑 같이 놀기 좋은 장난감 🎁',
+  ],
   best: [
     '요즘 {category}에서 많이 팔리는 순위 {rank}위',
     '{category} 인기 순위 상위권, 다들 이거 쓰더라고요',
@@ -45,7 +51,7 @@ function hook(item) {
 }
 
 function hashtags(item) {
-  const tags = ['쿠팡추천', '쿠팡템', item.source === 'goldbox' ? '오늘의특가' : '인기템'];
+  const tags = ['쿠팡추천', '쿠팡템', { goldbox: '오늘의특가', event: '크리스마스선물' }[item.source] ?? '인기템'];
   if (item.category) tags.push(item.category.replace(/[^\p{L}\p{N}]/gu, ''));
   return tags.map((t) => `#${t}`).join(' ');
 }

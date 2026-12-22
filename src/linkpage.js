@@ -4,7 +4,7 @@ import { DISCLOSURE, won } from './caption.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function label(item) {
-  return item.source === 'goldbox' ? '오늘의 특가' : `${item.category} 인기 ${item.rank}위`;
+  return item.source === 'goldbox' ? '오늘의 특가' : item.source === 'event' ? item.category : `${item.category} 인기 ${item.rank}위`;
 }
 
 export function linkPageHtml(items, { date, brand }) {

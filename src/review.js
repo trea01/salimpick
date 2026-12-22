@@ -19,7 +19,7 @@ function card(item, i, cardBase) {
     </div>
     <div class="body">
       <div class="meta">
-        <span class="tag ${item.source}">${item.source === 'goldbox' ? '골드박스 특가' : `${esc(item.category)} ${item.rank ?? ''}위`}</span>
+        <span class="tag ${item.source}">${item.source === 'goldbox' ? '골드박스 특가' : item.source === 'event' ? esc(item.category) : `${esc(item.category)} ${item.rank ?? ''}위`}</span>
         ${item.rocket ? '<span class="tag">로켓배송</span>' : ''}
         ${item.freeShipping ? '<span class="tag">무료배송</span>' : ''}
       </div>

@@ -91,6 +91,31 @@ function readHistory() {
   try { return JSON.parse(fs.readFileSync(HISTORY_FILE, 'utf8')); } catch { return {}; }
 }
 
+// 기간 한정 기획 (config.event): until 날짜까지 productIds 순서대로 목록 맨 앞에 넣음.
+// 가격과 배송 정보는 매번 API 에서 새로 받고, 이번에 조회되지 않거나 로켓배송이 아닌 상품은 뺌
+async function eventItems(client, config, date) {
+  const ev = config.event;
+  if (!ev || date > ev.until) return [];
+  console.log(`· ${ev.label} 불러오는 중 (${ev.until}까지)`);
+  const calls = [
+    () => client.bestCategory(CATEGORIES[ev.category], { limit: 100, imageSize: config.imageSize }),
+    ...ev.searches.map((k) => () => client.search(k, { imageSize: config.imageSize })),
+  ];
+  const found = new Map();
+  for (const call of calls) {
+    try {
+      for (const p of (await call()) ?? []) if (!found.has(String(p.productId))) found.set(String(p.productId), p);
+    } catch (e) {
+      console.warn(`  기획 상품 일부를 불러오지 못했습니다: ${e.message}`);
+    }
+    await sleep(1000);
+  }
+  return ev.productIds
+    .filter((id) => found.has(id))
+    .map((id) => ({ ...normalize(found.get(id), 'event', ev.label), rank: null }))
+    .filter((i) => i.rocket && i.price >= config.minPrice && i.price <= config.maxPrice);
+}
+
 async function main() {
   loadEnv();
   const config = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
@@ -102,6 +127,10 @@ async function main() {
 
   const unknown = config.categories.filter((c) => !CATEGORIES[c]);
   if (unknown.length) throw new Error(`config.json 의 알 수 없는 카테고리: ${unknown.join(', ')}\n사용 가능: ${Object.keys(CATEGORIES).join(', ')}`);
+
+  const date = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
+  const event = await eventItems(client, config, date);
+  const eventIds = new Set(event.map((i) => i.id));
 
   const all = [];
   if (config.includeGoldbox) {
@@ -126,7 +155,8 @@ async function main() {
   const chosen = []; // 이름이 비슷한 상품(같은 종류)은 하나만
   const perCat = {};
   const isTop = (i) => i.source === 'best' && i.rank === 1; // 분야별 1위는 최근에 골랐어도 항상 맨 앞에
-  const picked = all
+  const regular = all
+    .filter((i) => !eventIds.has(i.id))
     .filter((i) => i.price >= config.minPrice && i.price <= config.maxPrice)
     .filter((i) => isTop(i) || !(history[i.id] && Date.parse(history[i.id]) > cutoff))
     .sort((a, b) => isTop(b) - isTop(a) || score(b) - score(a))
@@ -144,6 +174,7 @@ async function main() {
       return true;
     })
     .slice(0, config.maxItems);
+  const picked = [...event, ...regular];
 
   if (!picked.length) {
     console.log(`\n조건에 맞는 상품이 없습니다 (전체 ${all.length}개 수집). config.json 의 가격 범위나 skipRecentDays 를 조정해 보세요.`);
@@ -157,7 +188,6 @@ async function main() {
     i.captions = { threads: threadsCaption(i), threadsNoLink: threadsCaptionNoLink(i), instagram: instagramCaption(i) };
   }
 
-  const date = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
   const outDir = path.join(ROOT, 'output', date);
   fs.mkdirSync(outDir, { recursive: true });
 
@@ -194,8 +224,8 @@ async function main() {
   fs.mkdirSync(path.dirname(HISTORY_FILE), { recursive: true });
   fs.writeFileSync(HISTORY_FILE, JSON.stringify(history, null, 2));
 
-  console.log(`\n전체 ${all.length}개 중 ${picked.length}개를 골랐습니다.`);
-  picked.forEach((i, n) => console.log(`${String(n + 1).padStart(2)}. [${i.source === 'goldbox' ? '특가' : `${i.category} ${i.rank}위`}] ${i.name.slice(0, 40)} · ${i.price.toLocaleString('ko-KR')}원`));
+  console.log(`\n${picked.length}개를 골랐습니다 (기획 ${event.length}개, 일반 ${regular.length}개).`);
+  picked.forEach((i, n) => console.log(`${String(n + 1).padStart(2)}. [${i.source === 'goldbox' ? '특가' : i.source === 'event' ? i.category : `${i.category} ${i.rank}위`}] ${i.name.slice(0, 40)} · ${i.price.toLocaleString('ko-KR')}원`));
   console.log(`\n검토 페이지: ${path.join(outDir, 'review.html')}`);
   console.log(`링크 페이지: ${path.join(ROOT, 'site', 'index.html')}`);
 }

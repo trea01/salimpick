@@ -57,7 +57,7 @@ async function imageDataUri(url) {
 }
 
 export function cardSvg(item, { brandName = '살림픽', image } = {}) {
-  const badge = item.source === 'goldbox' ? '오늘의 특가' : `${item.category} 인기 ${item.rank}위`;
+  const badge = item.source === 'goldbox' ? '오늘의 특가' : item.source === 'event' ? item.category : `${item.category} 인기 ${item.rank}위`;
   const badgeSize = 30;
   const badgeW = textWidth(badge, badgeSize) + 72;
   const nameLines = wrap(item.name, 44, 920, 2);
