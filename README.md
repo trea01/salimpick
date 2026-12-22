@@ -12,6 +12,7 @@ SNS 게시 문구, 인스타 카드 이미지, 프로필 링크용 상품 페이
 
 - GitHub 예약이 돌지 않을 때를 대비해 운영 PC의 Windows 작업 스케줄러(`Salimpick-*`)가 같은 시간에 `trigger.js`로 실행을 시작합니다.
   시간대마다 1개만 게시하므로 둘 다 돌아도 중복되지 않습니다. 기록: `output/trigger.log`
+- 인스타: 같은 PC의 `Salimpick-Insta` 작업이 매일 20:00에 `insta-post`를 실행해 상품 5개를 넘겨보기 1개로 게시합니다 (하루 1번, `INSTAGRAM_ACCESS_TOKEN` 필요).
 - 링크 페이지: https://pick.barocode.net (Cloudways가 `main` 브랜치를 자동 배포)
 - 수동 실행: GitHub → Actions → `daily-pick` 또는 `threads-post` → Run workflow
 

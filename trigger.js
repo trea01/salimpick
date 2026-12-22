@@ -1,6 +1,7 @@
 // Windows 작업 스케줄러가 부르는 스크립트: GitHub Actions 실행을 시간에 맞춰 시작합니다.
 // 사용법: node trigger.js pick            오늘 상품이 아직 없으면 daily-pick 실행
 //         node trigger.js post            이번 시간대에 아직 안 올렸으면 threads-post 실행
+//         node trigger.js insta           오늘 아직 안 올렸으면 insta-post 실행
 //         node trigger.js post --dry-run  게시하지 않고 연결만 확인
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -37,8 +38,15 @@ function main() {
     }
     const mode = dry ? 'dry-run' : 'scheduled';
     log(`post(${mode}): 실행 시작 ${gh('workflow', 'run', 'threads-post', '-R', REPO, '--ref', 'main', '-f', `mode=${mode}`).trim()}`);
+  } else if (job === 'insta') {
+    const day = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
+    const today = day(Date.now());
+    if (Number(new Date().toLocaleString('en-US', { timeZone: 'Asia/Seoul', hour: 'numeric', hourCycle: 'h23' })) < 20) return log('insta: 저녁 8시 전이라 건너뜀');
+    const posts = Object.values(remoteJson('data/posted.json').instagram ?? {});
+    if (posts.some((p) => day(p.at) === today)) return log('insta: 오늘 이미 게시해 건너뜀');
+    log(`insta: 실행 시작 ${gh('workflow', 'run', 'insta-post', '-R', REPO, '--ref', 'main', '-f', 'mode=post').trim()}`);
   } else {
-    throw new Error('사용법: node trigger.js pick|post [--dry-run]');
+    throw new Error('사용법: node trigger.js pick|post|insta [--dry-run]');
   }
 }
 

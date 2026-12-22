@@ -149,6 +149,10 @@ async function main() {
   }
 
   const history = readHistory();
+  // 오늘 이미 고른 기록은 지우고 다시 고름 (하루에 여러 번 돌려도 후보가 줄지 않도록)
+  for (const [id, at] of Object.entries(history)) {
+    if (new Date(at).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }) === date) delete history[id];
+  }
   const cutoff = Date.now() - config.skipRecentDays * 86400000;
   const seen = new Set();
   const brands = new Set(); // 상품명 첫 단어(대개 브랜드)가 같은 상품은 하나만
