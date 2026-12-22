@@ -51,7 +51,7 @@ async function main() {
 
   const text = opt.linkInReply ? item.captions.threadsNoLink : item.captions.threads;
   const imageUrl = opt.withImage ? item.image : undefined;
-  console.log(`\n── 게시할 내용 (${item.no}번) ──\n${text}\n${imageUrl ? `[이미지] ${imageUrl}\n` : ''}${opt.linkInReply ? `[댓글] 👉 ${item.url}\n` : ''}`);
+  console.log(`\n── 게시할 내용 (${item.no}번) ──\n${text}\n${imageUrl ? `[이미지] ${imageUrl}\n` : ''}${opt.linkInReply ? `[댓글] ${item.url}\n` : ''}`);
   if (args.has('--dry-run')) { console.log('(--dry-run: 게시하지 않음)'); return; }
 
   let postId;
@@ -62,7 +62,7 @@ async function main() {
     console.warn(`· 이미지 게시 실패, 글만 게시합니다: ${e.message}`);
     postId = await threads.publish(token, { text });
   }
-  if (opt.linkInReply) await threads.publish(token, { text: `👉 ${item.url}`, replyTo: postId });
+  if (opt.linkInReply) await threads.publish(token, { text: `${item.url}`, replyTo: postId });
 
   const link = await threads.permalink(token, postId).catch(() => '');
   posted.threads[item.id] = { at: new Date().toISOString(), postId, link };
