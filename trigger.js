@@ -29,7 +29,7 @@ function main() {
   if (job === 'pick') {
     const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
     if (remoteJson('data/today.json').date === today) return log('pick: 오늘 상품이 이미 있어 건너뜀');
-    log(`pick: 실행 시작 ${gh('workflow', 'run', 'daily-pick', '-R', REPO, '--ref', 'main').trim()}`);
+    log(`pick: 실행 시작 ${gh('workflow', 'run', 'daily-pick', '-R', REPO, '--ref', 'main', '-f', 'auto=true').trim()}`);
   } else if (job === 'post') {
     if (!dry) {
       const now = Date.now();

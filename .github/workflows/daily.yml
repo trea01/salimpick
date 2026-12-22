@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '0 23 * * *' # 매일 오전 8시 (한국 시간) - 골드박스 7:30 갱신 이후
   workflow_dispatch: # Actions 탭에서 수동 실행
+    inputs:
+      auto:
+        description: '예약 실행용: 오늘 이미 갱신했으면 건너뜀'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -15,13 +20,37 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # 예약이 여러 곳(서버, PC, GitHub)에서 와도 하루 한 번만 갱신
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.c.outputs.run }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - id: c
+        env:
+          AUTO: ${{ github.event_name == 'schedule' || inputs.auto }}
+        run: |
+          if [ "$AUTO" = "true" ] && [ "$(jq -r .date data/today.json)" = "$(TZ=Asia/Seoul date +%F)" ]; then
+            echo "오늘 상품이 이미 있어 건너뜁니다."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
   pick:
+    needs: check
+    if: needs.check.outputs.run == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: main
 
       - uses: actions/setup-node@v5
         with:
