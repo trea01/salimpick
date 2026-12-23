@@ -1,0 +1,52 @@
+name: daily-timer
+
+# GitHub 예약(schedule)이 자주 빠져서 만든 알람. PC 와 상관없이 GitHub 안에서만 돌아감
+# 환경(environment)의 대기 타이머로 기다렸다가 한국 시간 7:37 에 daily-pick 을 실행하고, 다음 날 알람을 다시 예약함
+#   timer-long: 23시간 40분 (평소) / timer-short: 21시간 (늦어졌을 때 시간을 다시 맞춤)
+on:
+  workflow_dispatch:
+    inputs:
+      wait:
+        description: '대기 시간'
+        type: choice
+        default: timer-short
+        options: [timer-short, timer-long]
+
+permissions:
+  actions: write
+
+concurrency:
+  group: salimpick-timer
+  cancel-in-progress: false
+
+jobs:
+  ring:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.wait }}
+    timeout-minutes: 300
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: 대기 타이머가 실제로 걸렸는지 확인 (무한 반복 방지)
+        id: guard
+        run: |
+          created=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID" --jq .created_at)
+          age=$(( $(date +%s) - $(date -d "$created" +%s) ))
+          if [ "$age" -lt 72000 ]; then echo "::error::환경 ${{ inputs.wait }} 에 대기 타이머가 없습니다. 멈춥니다."; exit 1; fi
+
+      - name: 7시 37분까지 기다리기
+        run: |
+          # 22:37 UTC = 7:37 KST. 4시간 넘게 남았으면 이미 지난 것이므로 바로 실행
+          left=$(( (81420 - $(date +%s) % 86400 + 86400) % 86400 ))
+          if [ "$left" -le 14400 ]; then sleep $(( left + 30 )); fi
+
+      - name: 상품 갱신 실행
+        run: gh workflow run daily.yml --ref main -f auto=true
+
+      - name: 다음 날 알람 걸기
+        if: always() && steps.guard.outcome == 'success'
+        run: |
+          left=$(( (81420 - $(date +%s) % 86400 + 86400) % 86400 ))
+          if [ "$left" -ge 85500 ]; then next=timer-long; else next=timer-short; fi
+          gh workflow run timer.yml --ref main -f wait=$next

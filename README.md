@@ -10,6 +10,7 @@ SNS 게시 문구, 인스타 카드 이미지, 프로필 링크용 상품 페이
 | 매일 아침 8시 전후 (여러 번 시도, 하루 1번만 갱신) | 상품 10개 선정 → 링크 페이지·게시 문구 페이지·카드 이미지 갱신 | `.github/workflows/daily.yml` |
 | 매일 12:00, 18:00, 21:00 | Threads에 1개씩 하루 3개 게시 (링크는 댓글), 토큰 주 1회 자동 갱신 | `.github/workflows/post.yml` |
 
+- 상품 갱신은 `daily-timer`(`.github/workflows/timer.yml`)가 매일 7:37에 실행합니다. Actions 목록에 항상 '대기 중'으로 1개 떠 있는 것이 정상이니 취소하지 마세요.
 - GitHub 예약이 돌지 않을 때를 대비해 운영 PC의 Windows 작업 스케줄러(`Salimpick-*`)가 같은 시간에 `trigger.js`로 실행을 시작합니다.
   시간대마다 1개만 게시하므로 둘 다 돌아도 중복되지 않습니다. 기록: `output/trigger.log`
 - 인스타: 같은 PC의 `Salimpick-Insta` 작업이 매일 20:00에 `insta-post`를 실행해 상품 5개를 넘겨보기 1개로 게시합니다 (하루 1번, `INSTAGRAM_ACCESS_TOKEN` 필요).

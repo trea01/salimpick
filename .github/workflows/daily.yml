@@ -27,6 +27,9 @@ jobs:
   # 예약이 여러 곳(서버, PC, GitHub)에서 와도 하루 한 번만 갱신
   check:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
     outputs:
       run: ${{ steps.c.outputs.run }}
     steps:
@@ -43,6 +46,13 @@ jobs:
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: 알람(daily-timer)이 끊겼으면 다시 걸기
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          alive=$(gh run list --workflow timer.yml --limit 10 --json status --jq '[.[] | select(.status != "completed")] | length')
+          if [ "$alive" = "0" ]; then gh workflow run timer.yml --ref main -f wait=timer-short; fi
 
   pick:
     needs: check
