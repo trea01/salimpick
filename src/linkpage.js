@@ -9,7 +9,7 @@ function label(item) {
 
 export function linkPageHtml(items, { date, brand }) {
   const name = brand?.name || '살림픽';
-  const tagline = brand?.tagline || '잘 팔리는 생활용품·가전만 골라요';
+  const tagline = brand?.tagline || '쿠팡 인기 순위·특가를 매일 추려요';
   const insta = brand?.instagram ? `<a class="insta" href="https://www.instagram.com/${esc(brand.instagram)}/" rel="noopener">@${esc(brand.instagram)}</a>` : '';
   const [y, m, d] = date.split('-');
   const cats = [...new Set(items.map((i) => i.category).filter(Boolean))]; // 분야 탭 (나온 순서대로)
