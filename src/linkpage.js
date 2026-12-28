@@ -13,6 +13,13 @@ export function linkPageHtml(items, { date, brand }) {
   const insta = brand?.instagram ? `<a class="insta" href="https://www.instagram.com/${esc(brand.instagram)}/" rel="noopener">@${esc(brand.instagram)}</a>` : '';
   const [y, m, d] = date.split('-');
   const cats = [...new Set(items.map((i) => i.category).filter(Boolean))]; // 분야 탭 (나온 순서대로)
+  // 분야 탭 안 번호: 인기 순위대로, 특가·기획 상품은 그 뒤에
+  const catNo = new Map();
+  for (const c of cats) {
+    items.filter((i) => i.category === c)
+      .sort((a, b) => (a.source !== 'best') - (b.source !== 'best') || (a.source === 'best' ? a.rank - b.rank : a.no - b.no))
+      .forEach((i, n) => catNo.set(i, n + 1));
+  }
 
   return `<!DOCTYPE html>
 <html lang="ko">
@@ -62,7 +69,7 @@ ${items[0]?.image ? `<meta property="og:image" content="${esc(items[0].image)}">
   </header>
   <p class="notice">${esc(DISCLOSURE)}<br>가격은 ${Number(m)}월 ${Number(d)}일 기준이며 쿠팡에서 바뀔 수 있어요.</p>
 ${cats.length > 1 ? `  <nav class="tabs"><button class="on" data-cat="">전체</button>${cats.map((c) => `<button data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</nav>\n` : ''}  <ol>
-${items.map((i) => `    <li id="${i.no}" data-cat="${esc(i.category)}"><a href="${esc(i.siteUrl || i.url)}" target="_blank" rel="sponsored nofollow noopener">
+${items.map((i) => `    <li id="${i.no}" data-cat="${esc(i.category)}" data-cat-no="${catNo.get(i) ?? 99}"><a href="${esc(i.siteUrl || i.url)}" target="_blank" rel="sponsored nofollow noopener">
       <span class="no">${i.no}</span>
       <img src="${esc(i.image)}" alt="" loading="lazy">
       <span>
@@ -79,9 +86,17 @@ ${items.map((i) => `    <li id="${i.no}" data-cat="${esc(i.category)}"><a href="
 </div>
 <script>
   const tabs = document.querySelectorAll('.tabs button');
+  const list = document.querySelector('ol');
+  const lis = [...list.children];
   tabs.forEach((b) => b.addEventListener('click', () => {
+    const cat = b.dataset.cat;
+    const key = (li) => Number(cat ? li.dataset.catNo : li.id); // 분야 탭은 1번부터 다시, 전체는 원래 번호
     tabs.forEach((t) => t.classList.toggle('on', t === b));
-    document.querySelectorAll('ol li').forEach((li) => { li.hidden = Boolean(b.dataset.cat) && li.dataset.cat !== b.dataset.cat; });
+    lis.forEach((li) => { li.hidden = Boolean(cat) && li.dataset.cat !== cat; });
+    lis.slice().sort((x, y) => key(x) - key(y)).forEach((li) => {
+      list.appendChild(li);
+      li.querySelector('.no').textContent = key(li);
+    });
   }));
 </script>
 </body>
