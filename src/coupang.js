@@ -82,7 +82,7 @@ export class CoupangClient {
   }
 
   /** 쿠팡 상품 URL → 내 파트너스 단축 링크 */
-  deeplink(urls) {
-    return this.request('POST', `${BASE}/deeplink`, {}, { coupangUrls: urls, subId: this.subId });
+  deeplink(urls, subId = this.subId) {
+    return this.request('POST', `${BASE}/deeplink`, {}, { coupangUrls: urls, subId });
   }
 }

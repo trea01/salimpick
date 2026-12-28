@@ -1,15 +1,18 @@
 {
   "categories": [
     "생활용품",
-    "가전디지털"
+    "가전디지털",
+    "식품",
+    "주방용품",
+    "뷰티"
   ],
-  "perCategory": 20,
+  "perCategory": 50,
   "includeGoldbox": true,
-  "maxItems": 10,
-  "maxPerCategory": 5,
+  "maxItems": 40,
+  "maxPerCategory": 8,
   "minPrice": 5000,
   "maxPrice": 400000,
-  "skipRecentDays": 14,
+  "skipRecentDays": 7,
   "event": {
     "until": "2026-12-24",
     "label": "크리스마스 장난감",

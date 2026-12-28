@@ -10,6 +10,7 @@ import { renderCard } from './src/card.js';
 
 const ROOT = import.meta.dirname;
 const HISTORY_FILE = path.join(ROOT, 'data', 'history.json');
+const SITE_SUB_ID = 'site'; // 링크 페이지에서 나온 클릭·판매를 쿠팡 실적에서 따로 보기 위한 구분값
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function loadEnv() {
@@ -52,17 +53,19 @@ function productPageUrl(item) {
   return `https://www.coupang.com/vp/products/${item.id}${qs ? `?${qs}` : ''}`;
 }
 
-async function shortenLinks(client, items) {
+// subId 를 주면 그 구분값으로 만든 링크를 item.siteUrl 에 넣고, 아니면 item.url 을 바꿈
+async function shortenLinks(client, items, subId) {
   const targets = items.map((i) => ({ item: i, page: productPageUrl(i) })).filter((t) => t.page);
   let ok = 0;
   for (let n = 0; n < targets.length; n += 10) {
     const batch = targets.slice(n, n + 10);
     try {
-      const data = await client.deeplink(batch.map((t) => t.page));
+      const data = await client.deeplink(batch.map((t) => t.page), subId);
       const byUrl = new Map((data ?? []).map((d) => [d.originalUrl, d.shortenUrl]));
       for (const t of batch) {
         const short = byUrl.get(t.page);
-        if (short) { t.item.longUrl = t.item.url; t.item.url = short; ok++; }
+        if (short && subId) { t.item.siteUrl = short; ok++; }
+        else if (short) { t.item.longUrl = t.item.url; t.item.url = short; ok++; }
       }
     } catch (e) {
       console.warn(`  짧은 링크 변환 실패, 긴 링크를 그대로 씁니다: ${e.message}`);
@@ -190,6 +193,7 @@ async function main() {
   }
 
   console.log('· 짧은 링크로 바꾸는 중');
+  await shortenLinks(client, picked, SITE_SUB_ID); // 긴 링크가 남아 있을 때 먼저 만듦
   await shortenLinks(client, picked);
   for (const [n, i] of picked.entries()) {
     i.no = n + 1; // 링크 페이지 번호 (인스타 문구에서 "N번"으로 안내)

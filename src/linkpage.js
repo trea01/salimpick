@@ -12,6 +12,7 @@ export function linkPageHtml(items, { date, brand }) {
   const tagline = brand?.tagline || '잘 팔리는 생활용품·가전만 골라요';
   const insta = brand?.instagram ? `<a class="insta" href="https://www.instagram.com/${esc(brand.instagram)}/" rel="noopener">@${esc(brand.instagram)}</a>` : '';
   const [y, m, d] = date.split('-');
+  const cats = [...new Set(items.map((i) => i.category).filter(Boolean))]; // 분야 탭 (나온 순서대로)
 
   return `<!DOCTYPE html>
 <html lang="ko">
@@ -34,6 +35,9 @@ ${items[0]?.image ? `<meta property="og:image" content="${esc(items[0].image)}">
   .insta { display:inline-block; margin-top:6px; color:var(--accent); text-decoration:none; font-weight:600; }
   .date { display:inline-block; margin-top:12px; padding:4px 12px; border-radius:99px; background:var(--accent); color:#fff; font-size:13px; font-weight:700; }
   .notice { font-size:12px; color:var(--muted); background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:16px 0; }
+  .tabs { display:flex; gap:6px; overflow-x:auto; margin:0 0 12px; padding-bottom:2px; }
+  .tabs button { flex:none; border:1px solid var(--line); background:#fff; color:var(--fg); border-radius:99px; padding:6px 12px; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+  .tabs button.on { background:var(--fg); border-color:var(--fg); color:#fff; }
   ol { list-style:none; margin:0; padding:0; display:grid; gap:12px; }
   li a { display:grid; grid-template-columns:28px 88px 1fr; gap:12px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px 12px 10px 10px; color:inherit; text-decoration:none; }
   li a:active { transform:scale(0.99); }
@@ -57,8 +61,8 @@ ${items[0]?.image ? `<meta property="og:image" content="${esc(items[0].image)}">
     <div><span class="date">${y}.${m}.${d} 오늘의 추천</span></div>
   </header>
   <p class="notice">${esc(DISCLOSURE)}<br>가격은 ${Number(m)}월 ${Number(d)}일 기준이며 쿠팡에서 바뀔 수 있어요.</p>
-  <ol>
-${items.map((i) => `    <li id="${i.no}"><a href="${esc(i.url)}" target="_blank" rel="sponsored nofollow noopener">
+${cats.length > 1 ? `  <nav class="tabs"><button class="on" data-cat="">전체</button>${cats.map((c) => `<button data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</nav>\n` : ''}  <ol>
+${items.map((i) => `    <li id="${i.no}" data-cat="${esc(i.category)}"><a href="${esc(i.siteUrl || i.url)}" target="_blank" rel="sponsored nofollow noopener">
       <span class="no">${i.no}</span>
       <img src="${esc(i.image)}" alt="" loading="lazy">
       <span>
@@ -73,6 +77,13 @@ ${items.map((i) => `    <li id="${i.no}"><a href="${esc(i.url)}" target="_blank"
   </ol>
   <footer>${esc(name)} · 매일 업데이트</footer>
 </div>
+<script>
+  const tabs = document.querySelectorAll('.tabs button');
+  tabs.forEach((b) => b.addEventListener('click', () => {
+    tabs.forEach((t) => t.classList.toggle('on', t === b));
+    document.querySelectorAll('ol li').forEach((li) => { li.hidden = Boolean(b.dataset.cat) && li.dataset.cat !== b.dataset.cat; });
+  }));
+</script>
 </body>
 </html>
 `;
