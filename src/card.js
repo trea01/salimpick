@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import { Resvg } from '@resvg/resvg-js';
 import jpeg from 'jpeg-js';
-import { won } from './caption.js';
+import { badgeLabel, won } from './caption.js';
 
 const W = 1080, H = 1350;
 const FONT = "'Noto Sans CJK KR', 'Noto Sans KR', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif";
@@ -58,7 +58,7 @@ async function imageDataUri(url) {
 }
 
 export function cardSvg(item, { brandName = '살림픽', image } = {}) {
-  const badge = item.source === 'goldbox' ? '오늘의 특가' : item.source === 'event' ? item.category : `${item.category} 인기 ${item.rank}위`;
+  const badge = badgeLabel(item);
   const badgeSize = 30;
   const badgeW = textWidth(badge, badgeSize) + 72;
   const nameLines = wrap(item.name, 44, 920, 2);

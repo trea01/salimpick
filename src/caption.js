@@ -16,6 +16,11 @@ const HOOKS = {
     '아이 크리스마스 선물로 어때요? 🎄',
     '크리스마스에 아이랑 같이 놀기 좋은 장난감 🎁',
   ],
+  value: [
+    '전자제품 가성비로 찾는다면 이거 어때요',
+    '비슷한 제품끼리 가격 비교할 때 후보로 넣어보세요',
+    '부담 덜한 가격대의 전자제품 골라봤어요',
+  ],
   best: [
     '요즘 {category}에서 많이 팔리는 순위 {rank}위',
     '{category} 인기 순위 상위권, 다들 이거 쓰더라고요',
@@ -29,6 +34,13 @@ function pick(arr, seed) {
   let h = 0;
   for (const c of String(seed)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return arr[h % arr.length];
+}
+
+/** 상품에 붙는 짧은 표시. 검색으로 고른 상품(value)은 판매 순위가 없으므로 분야 이름만 표시 */
+export function badgeLabel(item) {
+  if (item.source === 'goldbox') return '오늘의 특가';
+  if (item.source === 'event' || item.source === 'value') return item.category;
+  return `${item.category} 인기 ${item.rank}위`;
 }
 
 export const won = (n) => `${Number(n).toLocaleString('ko-KR')}원`;
@@ -51,8 +63,8 @@ function hook(item) {
 }
 
 function hashtags(item) {
-  const tags = ['쿠팡추천', '쿠팡템', { goldbox: '오늘의특가', event: '크리스마스선물' }[item.source] ?? '인기템'];
-  if (item.category) tags.push(item.category.replace(/[^\p{L}\p{N}]/gu, ''));
+  const tags = ['쿠팡추천', '쿠팡템', { goldbox: '오늘의특가', event: '크리스마스선물', value: '가전추천' }[item.source] ?? '인기템'];
+  if (item.category && item.source !== 'value') tags.push(item.category.replace(/[^\p{L}\p{N}]/gu, ''));
   return tags.map((t) => `#${t}`).join(' ');
 }
 

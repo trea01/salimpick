@@ -7,7 +7,7 @@ SNS 게시 문구, 인스타 카드 이미지, 프로필 링크용 상품 페이
 
 | 시간 (한국) | 작업 | 파일 |
 |---|---|---|
-| 매일 아침 8시 전후 (여러 번 시도, 하루 1번만 갱신) | 상품 선정 (5개 분야 × 8개, 최대 40개) → 링크 페이지(분야 탭)·게시 문구 페이지·카드 이미지 갱신 | `.github/workflows/daily.yml` |
+| 매일 아침 8시 전후 (여러 번 시도, 하루 1번만 갱신) | 상품 선정 (5개 분야 × 8개 + 추천 가전 20개, 최대 60개) → 링크 페이지(분야 탭)·게시 문구 페이지·카드 이미지 갱신 | `.github/workflows/daily.yml` |
 | 매일 12:00, 18:00, 21:00 | Threads에 1개씩 하루 3개 게시 (링크는 댓글), 토큰 주 1회 자동 갱신 | `.github/workflows/post.yml` |
 
 - 상품 갱신은 `daily-timer`(`.github/workflows/timer.yml`)가 매일 7:37에 실행합니다. Actions 목록에 항상 '대기 중'으로 1개 떠 있는 것이 정상이니 취소하지 마세요.
@@ -46,7 +46,7 @@ Threads 토큰은 GitHub Secrets에만 있으므로 `npm run post` 는 로컬에
 
 ## 설정
 
-- `config.json`: 카테고리, 개수, 가격 범위, 브랜드 이름, Threads 게시 옵션
+- `config.json`: 카테고리, 추천 가전(`value`: 허용 브랜드·종류별 검색어·가격 범위·개수), 개수, 가격 범위, 브랜드 이름, Threads 게시 옵션
 - GitHub Secrets: `COUPANG_ACCESS_KEY`, `COUPANG_SECRET_KEY`, `REVIEW_SLUG`, `THREADS_ACCESS_TOKEN`, `THREADS_TOKEN_KEY`
 
 이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.

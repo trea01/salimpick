@@ -7,6 +7,7 @@ import { threadsCaption, threadsCaptionNoLink, instagramCaption } from './src/ca
 import { reviewHtml } from './src/review.js';
 import { linkPageHtml } from './src/linkpage.js';
 import { renderCard } from './src/card.js';
+import { valueItems } from './src/value.js';
 
 const ROOT = import.meta.dirname;
 const HISTORY_FILE = path.join(ROOT, 'data', 'history.json');
@@ -185,7 +186,20 @@ async function main() {
       return true;
     })
     .slice(0, config.maxItems);
-  const picked = [...event, ...regular];
+  // 추천 가전: 기존 번호가 바뀌지 않도록 맨 뒤에 추가
+  if (config.value) console.log(`· ${config.value.label} 검색하는 중`);
+  const value = await valueItems({
+    config: config.value,
+    date,
+    history,
+    cutoff,
+    bestRank: new Map(all.filter((i) => i.source === 'best').map((i) => [i.id, i.rank])),
+    usedIds: [...event, ...regular].map((i) => i.id),
+    search: async (k) => (await client.search(k, { imageSize: config.imageSize }))
+      .map((p) => ({ ...normalize(p, 'value', config.value.label), rank: null })),
+    wait: () => sleep(1500),
+  });
+  const picked = [...event, ...regular, ...value];
 
   if (!picked.length) {
     console.log(`\n조건에 맞는 상품이 없습니다 (전체 ${all.length}개 수집). config.json 의 가격 범위나 skipRecentDays 를 조정해 보세요.`);
@@ -240,8 +254,8 @@ async function main() {
   fs.mkdirSync(path.dirname(HISTORY_FILE), { recursive: true });
   fs.writeFileSync(HISTORY_FILE, JSON.stringify(history, null, 2));
 
-  console.log(`\n${picked.length}개를 골랐습니다 (기획 ${event.length}개, 일반 ${regular.length}개).`);
-  picked.forEach((i, n) => console.log(`${String(n + 1).padStart(2)}. [${i.source === 'goldbox' ? '특가' : i.source === 'event' ? i.category : `${i.category} ${i.rank}위`}] ${i.name.slice(0, 40)} · ${i.price.toLocaleString('ko-KR')}원`));
+  console.log(`\n${picked.length}개를 골랐습니다 (기획 ${event.length}개, 일반 ${regular.length}개, ${config.value?.label ?? '추가'} ${value.length}개).`);
+  picked.forEach((i, n) => console.log(`${String(n + 1).padStart(2)}. [${i.source === 'goldbox' ? '특가' : i.source === 'event' ? i.category : i.source === 'value' ? i.category : `${i.category} ${i.rank}위`}] ${i.name.slice(0, 40)} · ${i.price.toLocaleString('ko-KR')}원`));
   console.log(`\n검토 페이지: ${path.join(outDir, 'review.html')}`);
   console.log(`링크 페이지: ${path.join(ROOT, 'site', 'index.html')}`);
 }

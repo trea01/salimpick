@@ -1,11 +1,7 @@
 // 인스타 프로필 링크용 상품 모음 페이지 (site/index.html)
-import { DISCLOSURE, won } from './caption.js';
+import { DISCLOSURE, badgeLabel, won } from './caption.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-function label(item) {
-  return item.source === 'goldbox' ? '오늘의 특가' : item.source === 'event' ? item.category : `${item.category} 인기 ${item.rank}위`;
-}
 
 export function linkPageHtml(items, { date, brand }) {
   const name = brand?.name || '살림픽';
@@ -73,7 +69,7 @@ ${items.map((i) => `    <li id="${i.no}" data-cat="${esc(i.category)}" data-cat-
       <span class="no">${i.no}</span>
       <img src="${esc(i.image)}" alt="" loading="lazy">
       <span>
-        <span class="tag">${esc(label(i))}</span>
+        <span class="tag">${esc(badgeLabel(i))}</span>
         <span class="name">${esc(i.name)}</span>
         <span class="row">
           <span><span class="price">${won(i.price)}</span> <span class="ship">${[i.rocket && '로켓배송', i.freeShipping && '무료배송'].filter(Boolean).join(' · ')}</span></span>
