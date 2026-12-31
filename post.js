@@ -46,7 +46,7 @@ async function main() {
   if (!today?.items?.length) throw new Error('data/today.json 이 없습니다. 먼저 pick.js 를 실행하세요.');
   const posted = readJson(POSTED_FILE, { threads: {} });
   if (args.has('--slot') && postedInSlot(posted)) { console.log('이번 시간대에 이미 게시해서 건너뜁니다.'); return; }
-  const item = today.items.find((i) => !posted.threads[i.id]);
+  const item = today.items.find((i) => i.source !== 'value' && !posted.threads[i.id]) /* 추천 가전은 다른 계정에서 올림 */;
   if (!item) { console.log('오늘 고른 상품은 모두 게시했습니다.'); return; }
 
   const text = opt.linkInReply ? item.captions.threadsNoLink : item.captions.threads;
